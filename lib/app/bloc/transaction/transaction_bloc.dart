@@ -9,7 +9,8 @@ part 'transaction_event.dart';
 part 'transaction_state.dart';
 
 class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
-  final TransactionRepository _transactionRepository = getIt<TransactionRepository>();
+  final TransactionRepository _transactionRepository =
+      getIt<TransactionRepository>();
 
   TransactionBloc() : super(TransactionInitial()) {
     on<LoadTransactions>(_onLoadTransactions);
@@ -41,19 +42,31 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     CreateTransaction event,
     Emitter<TransactionState> emit,
   ) async {
-    if (state is TransactionLoaded) {
-      final currentState = state as TransactionLoaded;
-      emit(TransactionLoading());
-      final result = await _transactionRepository.createTransaction(
-        categoryId: event.categoryId,
-        type: event.type,
-        amount: event.amount,
-        note: event.note,
-        occurredAt: event.occurredAt,
-      );
-      result.fold(
+    emit(TransactionLoading());
+    final result = await _transactionRepository.createTransaction(
+      categoryId: event.categoryId,
+      type: event.type,
+      amount: event.amount,
+      note: event.note,
+      occurredAt: event.occurredAt,
+    );
+
+    String? errorMessage;
+    result.fold((error) => errorMessage = error, (transaction) => null);
+
+    if (errorMessage != null) {
+      if (!emit.isDone) {
+        emit(TransactionError(errorMessage!));
+      }
+      return;
+    }
+
+    // Reload all transactions to get the latest data
+    final loadResult = await _transactionRepository.getAllTransactions();
+    if (!emit.isDone) {
+      loadResult.fold(
         (error) => emit(TransactionError(error)),
-        (transaction) => emit(TransactionLoaded([transaction, ...currentState.transactions])),
+        (transactions) => emit(TransactionLoaded(transactions)),
       );
     }
   }
@@ -62,25 +75,32 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     UpdateTransaction event,
     Emitter<TransactionState> emit,
   ) async {
-    if (state is TransactionLoaded) {
-      final currentState = state as TransactionLoaded;
-      emit(TransactionLoading());
-      final result = await _transactionRepository.updateTransaction(
-        id: event.id,
-        categoryId: event.categoryId,
-        type: event.type,
-        amount: event.amount,
-        note: event.note,
-        occurredAt: event.occurredAt,
-      );
-      result.fold(
+    emit(TransactionLoading());
+    final result = await _transactionRepository.updateTransaction(
+      id: event.id,
+      categoryId: event.categoryId,
+      type: event.type,
+      amount: event.amount,
+      note: event.note,
+      occurredAt: event.occurredAt,
+    );
+
+    String? errorMessage;
+    result.fold((error) => errorMessage = error, (transaction) => null);
+
+    if (errorMessage != null) {
+      if (!emit.isDone) {
+        emit(TransactionError(errorMessage!));
+      }
+      return;
+    }
+
+    // Reload all transactions to get the latest data
+    final loadResult = await _transactionRepository.getAllTransactions();
+    if (!emit.isDone) {
+      loadResult.fold(
         (error) => emit(TransactionError(error)),
-        (updatedTransaction) {
-          final updatedTransactions = currentState.transactions.map((t) {
-            return t.id == updatedTransaction.id ? updatedTransaction : t;
-          }).toList();
-          emit(TransactionLoaded(updatedTransactions));
-        },
+        (transactions) => emit(TransactionLoaded(transactions)),
       );
     }
   }
@@ -89,18 +109,25 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     DeleteTransaction event,
     Emitter<TransactionState> emit,
   ) async {
-    if (state is TransactionLoaded) {
-      final currentState = state as TransactionLoaded;
-      emit(TransactionLoading());
-      final result = await _transactionRepository.deleteTransaction(event.id);
-      result.fold(
+    emit(TransactionLoading());
+    final result = await _transactionRepository.deleteTransaction(event.id);
+
+    String? errorMessage;
+    result.fold((error) => errorMessage = error, (_) => null);
+
+    if (errorMessage != null) {
+      if (!emit.isDone) {
+        emit(TransactionError(errorMessage!));
+      }
+      return;
+    }
+
+    // Reload all transactions to get the latest data
+    final loadResult = await _transactionRepository.getAllTransactions();
+    if (!emit.isDone) {
+      loadResult.fold(
         (error) => emit(TransactionError(error)),
-        (_) {
-          final updatedTransactions = currentState.transactions
-              .where((t) => t.id != event.id)
-              .toList();
-          emit(TransactionLoaded(updatedTransactions));
-        },
+        (transactions) => emit(TransactionLoaded(transactions)),
       );
     }
   }
@@ -123,14 +150,28 @@ class TransactionBloc extends Bloc<TransactionEvent, TransactionState> {
     LoadStatisticsByCategory event,
     Emitter<TransactionState> emit,
   ) async {
-    final result = await _transactionRepository.getStatisticsByCategory(
+    emit(TransactionCategoryStatisticsLoading());
+
+    // Load cả statistics và category statistics
+    final categoryResult = await _transactionRepository.getStatisticsByCategory(
       dateFrom: event.dateFrom,
       dateTo: event.dateTo,
     );
-    result.fold(
-      (error) => emit(TransactionError(error)),
-      (categoryStats) => emit(TransactionCategoryStatisticsLoaded(categoryStats)),
+
+    final statsResult = await _transactionRepository.getStatistics(
+      dateFrom: event.dateFrom,
+      dateTo: event.dateTo,
     );
+
+    categoryResult.fold((error) => emit(TransactionError(error)), (
+      categoryStats,
+    ) {
+      statsResult.fold(
+        (error) => emit(TransactionError(error)),
+        (statistics) => emit(
+          TransactionCategoryStatisticsLoaded(categoryStats, statistics),
+        ),
+      );
+    });
   }
 }
-

@@ -30,6 +30,8 @@ mixin _$Event {
   String? get note => throw _privateConstructorUsedError;
   String? get color => throw _privateConstructorUsedError;
   String? get icon => throw _privateConstructorUsedError;
+  @JsonKey(name: 'image_url')
+  String? get imageUrl => throw _privateConstructorUsedError;
   EventCountdown? get countdown => throw _privateConstructorUsedError;
   @JsonKey(name: 'created_at')
   DateTime? get createdAt => throw _privateConstructorUsedError;
@@ -54,6 +56,7 @@ abstract class $EventCopyWith<$Res> {
       String? note,
       String? color,
       String? icon,
+      @JsonKey(name: 'image_url') String? imageUrl,
       EventCountdown? countdown,
       @JsonKey(name: 'created_at') DateTime? createdAt,
       @JsonKey(name: 'updated_at') DateTime? updatedAt});
@@ -81,6 +84,7 @@ class _$EventCopyWithImpl<$Res, $Val extends Event>
     Object? note = freezed,
     Object? color = freezed,
     Object? icon = freezed,
+    Object? imageUrl = freezed,
     Object? countdown = freezed,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
@@ -113,6 +117,10 @@ class _$EventCopyWithImpl<$Res, $Val extends Event>
       icon: freezed == icon
           ? _value.icon
           : icon // ignore: cast_nullable_to_non_nullable
+              as String?,
+      imageUrl: freezed == imageUrl
+          ? _value.imageUrl
+          : imageUrl // ignore: cast_nullable_to_non_nullable
               as String?,
       countdown: freezed == countdown
           ? _value.countdown
@@ -157,6 +165,7 @@ abstract class _$$EventImplCopyWith<$Res> implements $EventCopyWith<$Res> {
       String? note,
       String? color,
       String? icon,
+      @JsonKey(name: 'image_url') String? imageUrl,
       EventCountdown? countdown,
       @JsonKey(name: 'created_at') DateTime? createdAt,
       @JsonKey(name: 'updated_at') DateTime? updatedAt});
@@ -183,6 +192,7 @@ class __$$EventImplCopyWithImpl<$Res>
     Object? note = freezed,
     Object? color = freezed,
     Object? icon = freezed,
+    Object? imageUrl = freezed,
     Object? countdown = freezed,
     Object? createdAt = freezed,
     Object? updatedAt = freezed,
@@ -216,6 +226,10 @@ class __$$EventImplCopyWithImpl<$Res>
           ? _value.icon
           : icon // ignore: cast_nullable_to_non_nullable
               as String?,
+      imageUrl: freezed == imageUrl
+          ? _value.imageUrl
+          : imageUrl // ignore: cast_nullable_to_non_nullable
+              as String?,
       countdown: freezed == countdown
           ? _value.countdown
           : countdown // ignore: cast_nullable_to_non_nullable
@@ -243,6 +257,7 @@ class _$EventImpl implements _Event {
       this.note,
       this.color,
       this.icon,
+      @JsonKey(name: 'image_url') this.imageUrl,
       this.countdown,
       @JsonKey(name: 'created_at') this.createdAt,
       @JsonKey(name: 'updated_at') this.updatedAt});
@@ -268,6 +283,9 @@ class _$EventImpl implements _Event {
   @override
   final String? icon;
   @override
+  @JsonKey(name: 'image_url')
+  final String? imageUrl;
+  @override
   final EventCountdown? countdown;
   @override
   @JsonKey(name: 'created_at')
@@ -278,7 +296,7 @@ class _$EventImpl implements _Event {
 
   @override
   String toString() {
-    return 'Event(id: $id, title: $title, targetAt: $targetAt, repeatRule: $repeatRule, note: $note, color: $color, icon: $icon, countdown: $countdown, createdAt: $createdAt, updatedAt: $updatedAt)';
+    return 'Event(id: $id, title: $title, targetAt: $targetAt, repeatRule: $repeatRule, note: $note, color: $color, icon: $icon, imageUrl: $imageUrl, countdown: $countdown, createdAt: $createdAt, updatedAt: $updatedAt)';
   }
 
   @override
@@ -295,6 +313,8 @@ class _$EventImpl implements _Event {
             (identical(other.note, note) || other.note == note) &&
             (identical(other.color, color) || other.color == color) &&
             (identical(other.icon, icon) || other.icon == icon) &&
+            (identical(other.imageUrl, imageUrl) ||
+                other.imageUrl == imageUrl) &&
             (identical(other.countdown, countdown) ||
                 other.countdown == countdown) &&
             (identical(other.createdAt, createdAt) ||
@@ -306,7 +326,7 @@ class _$EventImpl implements _Event {
   @JsonKey(ignore: true)
   @override
   int get hashCode => Object.hash(runtimeType, id, title, targetAt, repeatRule,
-      note, color, icon, countdown, createdAt, updatedAt);
+      note, color, icon, imageUrl, countdown, createdAt, updatedAt);
 
   @JsonKey(ignore: true)
   @override
@@ -331,6 +351,7 @@ abstract class _Event implements Event {
       final String? note,
       final String? color,
       final String? icon,
+      @JsonKey(name: 'image_url') final String? imageUrl,
       final EventCountdown? countdown,
       @JsonKey(name: 'created_at') final DateTime? createdAt,
       @JsonKey(name: 'updated_at') final DateTime? updatedAt}) = _$EventImpl;
@@ -353,6 +374,9 @@ abstract class _Event implements Event {
   String? get color;
   @override
   String? get icon;
+  @override
+  @JsonKey(name: 'image_url')
+  String? get imageUrl;
   @override
   EventCountdown? get countdown;
   @override

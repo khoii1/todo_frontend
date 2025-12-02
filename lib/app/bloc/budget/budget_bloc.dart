@@ -49,65 +49,78 @@ class BudgetBloc extends Bloc<BudgetEvent, BudgetState> {
     CreateBudget event,
     Emitter<BudgetState> emit,
   ) async {
-    if (state is BudgetLoaded) {
-      final currentState = state as BudgetLoaded;
-      emit(BudgetLoading());
-      final result = await _budgetRepository.createBudget(
-        categoryId: event.categoryId,
-        periodStart: event.periodStart,
-        periodEnd: event.periodEnd,
-        limitAmount: event.limitAmount,
-      );
-      result.fold(
-        (error) => emit(BudgetError(error)),
-        (budget) => emit(BudgetLoaded([...currentState.budgets, budget])),
-      );
+    emit(BudgetLoading());
+    final result = await _budgetRepository.createBudget(
+      categoryId: event.categoryId,
+      periodStart: event.periodStart,
+      periodEnd: event.periodEnd,
+      limitAmount: event.limitAmount,
+    );
+
+    String? errorMessage;
+    result.fold((error) => errorMessage = error, (budget) => null);
+
+    if (errorMessage != null) {
+      emit(BudgetError(errorMessage!));
+      return;
     }
+
+    // Reload all budgets with status to ensure data is fresh
+    final reloadResult = await _budgetRepository.getAllBudgetsWithStatus();
+    reloadResult.fold(
+      (error) => emit(BudgetError(error)),
+      (budgets) => emit(BudgetLoaded(budgets)),
+    );
   }
 
   Future<void> _onUpdateBudget(
     UpdateBudget event,
     Emitter<BudgetState> emit,
   ) async {
-    if (state is BudgetLoaded) {
-      final currentState = state as BudgetLoaded;
-      emit(BudgetLoading());
-      final result = await _budgetRepository.updateBudget(
-        id: event.id,
-        periodStart: event.periodStart,
-        periodEnd: event.periodEnd,
-        limitAmount: event.limitAmount,
-      );
-      result.fold(
-        (error) => emit(BudgetError(error)),
-        (updatedBudget) {
-          final updatedBudgets = currentState.budgets.map((b) {
-            return b.id == updatedBudget.id ? updatedBudget : b;
-          }).toList();
-          emit(BudgetLoaded(updatedBudgets));
-        },
-      );
+    emit(BudgetLoading());
+    final result = await _budgetRepository.updateBudget(
+      id: event.id,
+      periodStart: event.periodStart,
+      periodEnd: event.periodEnd,
+      limitAmount: event.limitAmount,
+    );
+
+    String? errorMessage;
+    result.fold((error) => errorMessage = error, (budget) => null);
+
+    if (errorMessage != null) {
+      emit(BudgetError(errorMessage!));
+      return;
     }
+
+    // Reload all budgets with status to ensure data is fresh
+    final reloadResult = await _budgetRepository.getAllBudgetsWithStatus();
+    reloadResult.fold(
+      (error) => emit(BudgetError(error)),
+      (budgets) => emit(BudgetLoaded(budgets)),
+    );
   }
 
   Future<void> _onDeleteBudget(
     DeleteBudget event,
     Emitter<BudgetState> emit,
   ) async {
-    if (state is BudgetLoaded) {
-      final currentState = state as BudgetLoaded;
-      emit(BudgetLoading());
-      final result = await _budgetRepository.deleteBudget(event.id);
-      result.fold(
-        (error) => emit(BudgetError(error)),
-        (_) {
-          final updatedBudgets = currentState.budgets
-              .where((b) => b.id != event.id)
-              .toList();
-          emit(BudgetLoaded(updatedBudgets));
-        },
-      );
+    emit(BudgetLoading());
+    final result = await _budgetRepository.deleteBudget(event.id);
+
+    String? errorMessage;
+    result.fold((error) => errorMessage = error, (_) => null);
+
+    if (errorMessage != null) {
+      emit(BudgetError(errorMessage!));
+      return;
     }
+
+    // Reload all budgets with status to ensure data is fresh
+    final reloadResult = await _budgetRepository.getAllBudgetsWithStatus();
+    reloadResult.fold(
+      (error) => emit(BudgetError(error)),
+      (budgets) => emit(BudgetLoaded(budgets)),
+    );
   }
 }
-

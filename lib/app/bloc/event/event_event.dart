@@ -44,6 +44,7 @@ class CreateEvent extends EventEvent {
   final String? note;
   final String? color;
   final String? icon;
+  final String? imageUrl;
 
   const CreateEvent({
     required this.title,
@@ -52,10 +53,11 @@ class CreateEvent extends EventEvent {
     this.note,
     this.color,
     this.icon,
+    this.imageUrl,
   });
 
   @override
-  List<Object?> get props => [title, targetAt, repeatRule, note, color, icon];
+  List<Object?> get props => [title, targetAt, repeatRule, note, color, icon, imageUrl];
 }
 
 class UpdateEvent extends EventEvent {
@@ -66,6 +68,7 @@ class UpdateEvent extends EventEvent {
   final String? note;
   final String? color;
   final String? icon;
+  final String? imageUrl;
 
   const UpdateEvent({
     required this.id,
@@ -75,10 +78,11 @@ class UpdateEvent extends EventEvent {
     this.note,
     this.color,
     this.icon,
+    this.imageUrl,
   });
 
   @override
-  List<Object?> get props => [id, title, targetAt, repeatRule, note, color, icon];
+  List<Object?> get props => [id, title, targetAt, repeatRule, note, color, icon, imageUrl];
 }
 
 class DeleteEvent extends EventEvent {

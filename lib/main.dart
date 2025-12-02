@@ -6,6 +6,7 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'initializer/injection.dart';
 import 'data/datasources/api_client.dart';
+import 'data/datasources/local/database_helper.dart';
 import 'app/bloc/auth/auth_bloc.dart';
 import 'app/bloc/todo/todo_bloc.dart';
 import 'app/bloc/tag/tag_bloc.dart';
@@ -48,6 +49,17 @@ void main() async {
 
   await configureDependencies();
 
+  // Khởi tạo database ngay khi app start
+  try {
+    final dbHelper = getIt<DatabaseHelper>();
+    await dbHelper.database; // Điều này sẽ tạo database file
+  } catch (e) {
+    if (kDebugMode) {
+      print('Error initializing database: $e');
+    }
+    // Don't rethrow - app should still work without local database
+  }
+
   if (!isWindows) {
     try {
       final apiClient = getIt<ApiClient>();
@@ -58,6 +70,42 @@ void main() async {
   }
 
   runApp(const MyApp());
+}
+
+class _AuthWrapper extends StatelessWidget {
+  const _AuthWrapper();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<AuthBloc, AuthState>(
+      builder: (context, state) {
+        int selectedIndex;
+        if (state is AuthLoading) {
+          selectedIndex = 0;
+        } else if (state is AuthAuthenticated) {
+          selectedIndex = 1;
+        } else {
+          // AuthUnauthenticated, AuthError, AuthInitial
+          selectedIndex = 2;
+        }
+
+        // Use IndexedStack to keep all widgets in tree and prevent Navigator reset
+        // This ensures Navigator history is never empty
+        return IndexedStack(
+          index: selectedIndex,
+          children: const [
+            Scaffold(
+              body: Center(
+                child: CircularProgressIndicator(),
+              ),
+            ),
+            HomePage(),
+            LoginPage(),
+          ],
+        );
+      },
+    );
+  }
 }
 
 class MyApp extends StatelessWidget {
@@ -88,28 +136,7 @@ class MyApp extends StatelessWidget {
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
             themeMode: themeState.themeMode,
-            home: BlocConsumer<AuthBloc, AuthState>(
-              listener: (context, state) {
-                // Handle logout success
-                if (state is AuthUnauthenticated) {
-                  // Clear any cached data if needed
-                }
-              },
-              builder: (context, state) {
-                if (state is AuthLoading) {
-                  return const Scaffold(
-                    body: Center(
-                      child: CircularProgressIndicator(),
-                    ),
-                  );
-                }
-                if (state is AuthAuthenticated) {
-                  return const HomePage();
-                }
-                // AuthUnauthenticated, AuthError, AuthInitial -> show LoginPage
-                return const LoginPage();
-              },
-            ),
+            home: const _AuthWrapper(),
           );
         },
       ),

@@ -115,7 +115,15 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
   Widget build(BuildContext context) {
     final isEditing = widget.transaction != null;
 
-    return Scaffold(
+    return PopScope(
+      canPop: true,
+      onPopInvoked: (didPop) {
+        // Handle back button press safely
+        if (!didPop && Navigator.of(context).canPop()) {
+          Navigator.of(context).pop();
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         title: Text(
           isEditing ? 'Chỉnh sửa giao dịch' : 'Giao dịch mới',
@@ -143,7 +151,10 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
           if (state is TransactionLoaded) {
             // Reload budget data to update spent amounts
             context.read<BudgetBloc>().add(const LoadBudgetsWithStatus());
-            Navigator.of(context).pop();
+            // Use maybePop to safely pop only if there's a route to pop
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
           } else if (state is TransactionError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message)),
@@ -416,6 +427,7 @@ class _TransactionFormPageState extends State<TransactionFormPage> {
             );
           },
         ),
+      ),
       ),
     );
   }

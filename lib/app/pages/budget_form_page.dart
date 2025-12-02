@@ -104,7 +104,9 @@ class _BudgetFormPageState extends State<BudgetFormPage> {
       body: BlocListener<BudgetBloc, BudgetState>(
         listener: (context, state) {
           if (state is BudgetLoaded) {
-            Navigator.of(context).pop();
+            if (Navigator.of(context).canPop()) {
+              Navigator.of(context).pop();
+            }
           } else if (state is BudgetError) {
             ScaffoldMessenger.of(context).showSnackBar(
               SnackBar(content: Text(state.message)),

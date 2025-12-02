@@ -40,10 +40,16 @@ class TransactionStatisticsLoaded extends TransactionState {
 
 class TransactionCategoryStatisticsLoaded extends TransactionState {
   final List<CategoryStatistics> categoryStatistics;
+  final TransactionStatistics? statistics;
 
-  const TransactionCategoryStatisticsLoaded(this.categoryStatistics);
+  const TransactionCategoryStatisticsLoaded(
+    this.categoryStatistics, [
+    this.statistics,
+  ]);
 
   @override
-  List<Object?> get props => [categoryStatistics];
+  List<Object?> get props => [categoryStatistics, statistics];
 }
+
+class TransactionCategoryStatisticsLoading extends TransactionState {}
 

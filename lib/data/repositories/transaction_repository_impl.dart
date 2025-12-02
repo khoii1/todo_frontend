@@ -3,12 +3,14 @@ import '../../domain/entities/transaction.dart';
 import '../../domain/entities/transaction_statistics.dart';
 import '../../domain/repositories/transaction_repository.dart';
 import '../datasources/transaction_remote_datasource.dart';
+import '../datasources/local/transaction_local_datasource.dart';
 import '../../shared/utils/json_mapper.dart';
 
 class TransactionRepositoryImpl implements TransactionRepository {
   final TransactionRemoteDataSource _remoteDataSource;
+  final TransactionLocalDataSource _localDataSource;
 
-  TransactionRepositoryImpl(this._remoteDataSource);
+  TransactionRepositoryImpl(this._remoteDataSource, this._localDataSource);
 
   @override
   Future<Either<String, List<Transaction>>> getAllTransactions({
@@ -18,6 +20,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
     DateTime? dateTo,
   }) async {
     try {
+      // Try remote first
       final data = await _remoteDataSource.getAllTransactions(
         type: type,
         categoryId: categoryId,
@@ -72,7 +75,11 @@ class TransactionRepositoryImpl implements TransactionRepository {
             }
           }
 
-          validTransactions.add(Transaction.fromJson(normalized));
+          final transaction = Transaction.fromJson(normalized);
+          validTransactions.add(transaction);
+          
+          // Save to local database
+          await _saveTransactionToLocal(transaction);
         } catch (e) {
           continue;
         }
@@ -130,7 +137,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }
       }
 
-      return Right(Transaction.fromJson(normalized));
+      final transaction = Transaction.fromJson(normalized);
+      await _saveTransactionToLocal(transaction);
+      return Right(transaction);
     } catch (e) {
       return Left(e.toString());
     }
@@ -145,6 +154,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
     DateTime? occurredAt,
   }) async {
     try {
+      // Create on remote
       final data = await _remoteDataSource.createTransaction(
         categoryId: categoryId,
         type: type,
@@ -194,7 +204,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }
       }
 
-      return Right(Transaction.fromJson(normalized));
+      final transaction = Transaction.fromJson(normalized);
+      await _saveTransactionToLocal(transaction);
+      return Right(transaction);
     } catch (e) {
       return Left(e.toString());
     }
@@ -260,7 +272,9 @@ class TransactionRepositoryImpl implements TransactionRepository {
         }
       }
 
-      return Right(Transaction.fromJson(normalized));
+      final transaction = Transaction.fromJson(normalized);
+      await _saveTransactionToLocal(transaction);
+      return Right(transaction);
     } catch (e) {
       return Left(e.toString());
     }
@@ -270,6 +284,7 @@ class TransactionRepositoryImpl implements TransactionRepository {
   Future<Either<String, void>> deleteTransaction(String id) async {
     try {
       await _remoteDataSource.deleteTransaction(id);
+      await _localDataSource.deleteTransaction(id);
       return const Right(null);
     } catch (e) {
       return Left(e.toString());
@@ -309,4 +324,36 @@ class TransactionRepositoryImpl implements TransactionRepository {
       return Left(e.toString());
     }
   }
+
+  // Helper to save transaction to local database
+  Future<void> _saveTransactionToLocal(Transaction transaction) async {
+    try {
+      // Check if exists
+      final existing = await _localDataSource.getTransactionById(transaction.id);
+      if (existing != null) {
+        await _localDataSource.updateTransaction(
+          id: transaction.id,
+          type: transaction.type,
+          amount: transaction.amount,
+          note: transaction.note,
+          occurredAt: transaction.occurredAt,
+          categoryId: transaction.category?.id,
+        );
+      } else {
+        await _localDataSource.createTransaction(
+          id: transaction.id,
+          type: transaction.type,
+          amount: transaction.amount,
+          note: transaction.note,
+          occurredAt: transaction.occurredAt,
+          categoryId: transaction.category?.id,
+          createdAt: transaction.createdAt,
+          updatedAt: transaction.updatedAt,
+        );
+      }
+    } catch (e) {
+      // Silently fail - local storage is optional
+    }
+  }
+
 }

@@ -2,12 +2,14 @@ import 'package:dartz/dartz.dart';
 import '../../domain/entities/budget.dart';
 import '../../domain/repositories/budget_repository.dart';
 import '../datasources/budget_remote_datasource.dart';
+import '../datasources/local/budget_local_datasource.dart';
 import '../../shared/utils/json_mapper.dart';
 
 class BudgetRepositoryImpl implements BudgetRepository {
   final BudgetRemoteDataSource _remoteDataSource;
+  final BudgetLocalDataSource _localDataSource;
 
-  BudgetRepositoryImpl(this._remoteDataSource);
+  BudgetRepositoryImpl(this._remoteDataSource, this._localDataSource);
 
   @override
   Future<Either<String, List<Budget>>> getAllBudgets({
@@ -15,6 +17,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
     bool? activeOnly,
   }) async {
     try {
+      // Try remote first
       final data = await _remoteDataSource.getAllBudgets(
         categoryId: categoryId,
         activeOnly: activeOnly,
@@ -68,7 +71,11 @@ class BudgetRepositoryImpl implements BudgetRepository {
             }
           }
 
-          validBudgets.add(Budget.fromJson(normalized));
+          final budget = Budget.fromJson(normalized);
+          validBudgets.add(budget);
+
+          // Save to local database
+          await _saveBudgetToLocal(budget);
         } catch (e) {
           continue;
         }
@@ -84,6 +91,7 @@ class BudgetRepositoryImpl implements BudgetRepository {
   Future<Either<String, List<Budget>>> getAllBudgetsWithStatus() async {
     try {
       final data = await _remoteDataSource.getAllBudgetsWithStatus();
+
       // Validate and parse budgets
       final validBudgets = <Budget>[];
       for (final json in data) {
@@ -133,7 +141,31 @@ class BudgetRepositoryImpl implements BudgetRepository {
             }
           }
 
-          validBudgets.add(Budget.fromJson(normalized));
+          // Validate status if present
+          if (normalized['status'] != null) {
+            final status = normalized['status'] as Map<String, dynamic>?;
+            if (status != null) {
+              // Ensure status fields are correct types
+              if (status['spent'] != null) {
+                status['spent'] = status['spent'] is int
+                    ? (status['spent'] as int).toDouble()
+                    : status['spent'];
+              }
+              if (status['remaining'] != null) {
+                status['remaining'] = status['remaining'] is int
+                    ? (status['remaining'] as int).toDouble()
+                    : status['remaining'];
+              }
+              if (status['percentage'] != null) {
+                status['percentage'] = status['percentage'] is int
+                    ? (status['percentage'] as int).toDouble()
+                    : status['percentage'];
+              }
+            }
+          }
+
+          final budget = Budget.fromJson(normalized);
+          validBudgets.add(budget);
         } catch (e) {
           continue;
         }
@@ -194,7 +226,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
         }
       }
 
-      return Right(Budget.fromJson(normalized));
+      final budget = Budget.fromJson(normalized);
+      await _saveBudgetToLocal(budget);
+      return Right(budget);
     } catch (e) {
       return Left(e.toString());
     }
@@ -269,7 +303,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
         }
       }
 
-      return Right(Budget.fromJson(normalized));
+      final budget = Budget.fromJson(normalized);
+      await _saveBudgetToLocal(budget);
+      return Right(budget);
     } catch (e) {
       return Left(e.toString());
     }
@@ -334,7 +370,9 @@ class BudgetRepositoryImpl implements BudgetRepository {
         }
       }
 
-      return Right(Budget.fromJson(normalized));
+      final budget = Budget.fromJson(normalized);
+      await _saveBudgetToLocal(budget);
+      return Right(budget);
     } catch (e) {
       return Left(e.toString());
     }
@@ -344,9 +382,38 @@ class BudgetRepositoryImpl implements BudgetRepository {
   Future<Either<String, void>> deleteBudget(String id) async {
     try {
       await _remoteDataSource.deleteBudget(id);
+      await _localDataSource.deleteBudget(id);
       return const Right(null);
     } catch (e) {
       return Left(e.toString());
+    }
+  }
+
+  // Helper to save budget to local database
+  Future<void> _saveBudgetToLocal(Budget budget) async {
+    try {
+      // Check if exists
+      final existing = await _localDataSource.getBudgetById(budget.id);
+      if (existing != null) {
+        await _localDataSource.updateBudget(
+          id: budget.id,
+          periodStart: budget.periodStart,
+          periodEnd: budget.periodEnd,
+          limitAmount: budget.limitAmount,
+        );
+      } else {
+        await _localDataSource.createBudget(
+          id: budget.id,
+          categoryId: budget.categoryId,
+          periodStart: budget.periodStart,
+          periodEnd: budget.periodEnd,
+          limitAmount: budget.limitAmount,
+          createdAt: budget.createdAt,
+          updatedAt: budget.updatedAt,
+        );
+      }
+    } catch (e) {
+      // Silently fail - local storage is optional
     }
   }
 }

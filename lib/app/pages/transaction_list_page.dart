@@ -5,6 +5,7 @@ import '../bloc/transaction/transaction_bloc.dart';
 import '../bloc/budget/budget_bloc.dart';
 import '../../domain/entities/transaction.dart';
 import 'transaction_form_page.dart';
+import 'transaction_statistics_page.dart';
 
 class TransactionListPage extends StatefulWidget {
   const TransactionListPage({super.key});
@@ -80,6 +81,14 @@ class _TransactionListPageState extends State<TransactionListPage> {
           );
         }
 
+        // Không reload khi state là statistics states - tránh vòng lặp
+        // Chỉ hiển thị loading, không reload để tránh vòng lặp
+        if (state is TransactionCategoryStatisticsLoaded || 
+            state is TransactionStatisticsLoaded ||
+            state is TransactionCategoryStatisticsLoading) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
         if (state is TransactionLoaded) {
           final transactions = state.transactions;
           final income = transactions.where((t) => t.type == 'income').toList();
@@ -120,13 +129,42 @@ class _TransactionListPageState extends State<TransactionListPage> {
                       ),
                     ),
                     const SizedBox(width: 12),
+                    IconButton(
+                      icon: const Icon(Icons.bar_chart),
+                      onPressed: () async {
+                        // Mở trang statistics - không reload để tránh vòng lặp
+                        await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const TransactionStatisticsPage(),
+                          ),
+                        );
+                        // Chỉ reload transactions khi quay lại, không reload statistics
+                        if (mounted) {
+                          context.read<TransactionBloc>().add(
+                                LoadTransactions(type: _selectedType),
+                              );
+                        }
+                      },
+                      tooltip: 'Thống kê',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.blue[50],
+                        foregroundColor: Colors.blue[700],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
                     _CompactAddButton(
-                      onPressed: () {
-                        Navigator.of(context).push(
+                      onPressed: () async {
+                        await Navigator.of(context).push(
                           MaterialPageRoute(
                             builder: (_) => const TransactionFormPage(),
                           ),
                         );
+                        // Reload transactions khi quay lại từ form page
+                        if (mounted) {
+                          context.read<TransactionBloc>().add(
+                                LoadTransactions(type: _selectedType),
+                              );
+                        }
                       },
                     ),
                   ],
@@ -190,7 +228,8 @@ class _TransactionListPageState extends State<TransactionListPage> {
           );
         }
 
-        return const Center(child: Text('No data'));
+        // Fallback: hiển thị loading nếu state không xác định
+        return const Center(child: CircularProgressIndicator());
       },
     );
   }

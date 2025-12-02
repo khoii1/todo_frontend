@@ -14,6 +14,7 @@ _$EventImpl _$$EventImplFromJson(Map<String, dynamic> json) => _$EventImpl(
       note: json['note'] as String?,
       color: json['color'] as String?,
       icon: json['icon'] as String?,
+      imageUrl: json['image_url'] as String?,
       countdown: json['countdown'] == null
           ? null
           : EventCountdown.fromJson(json['countdown'] as Map<String, dynamic>),
@@ -34,6 +35,7 @@ Map<String, dynamic> _$$EventImplToJson(_$EventImpl instance) =>
       'note': instance.note,
       'color': instance.color,
       'icon': instance.icon,
+      'image_url': instance.imageUrl,
       'countdown': instance.countdown,
       'created_at': instance.createdAt?.toIso8601String(),
       'updated_at': instance.updatedAt?.toIso8601String(),

@@ -54,58 +54,68 @@ class EventBloc extends Bloc<EventEvent, EventState> {
     CreateEvent event,
     Emitter<EventState> emit,
   ) async {
-    // Save current state to preserve filters
-    final previousState = state;
-    emit(EventLoading());
-    final result = await _eventRepository.createEvent(
-      title: event.title,
-      targetAt: event.targetAt,
-      repeatRule: event.repeatRule,
-      note: event.note,
-      color: event.color,
-      icon: event.icon,
-    );
-    result.fold(
-      (error) => emit(EventError(error)),
-      (newEvent) {
-        // If previous state was EventLoaded, add new event to the list
-        // This allows the form page to pop immediately
-        // The EventListPage will reload when returning to ensure sync
-        if (previousState is EventLoaded) {
-          emit(EventLoaded([...previousState.events, newEvent]));
-        } else {
-          // If no previous state, just emit with the new event
-          emit(EventLoaded([newEvent]));
-        }
-      },
-    );
-  }
-
-  Future<void> _onUpdateEvent(
-    UpdateEvent event,
-    Emitter<EventState> emit,
-  ) async {
-    if (state is EventLoaded) {
-      final currentState = state as EventLoaded;
+    try {
+      // Save current state to preserve filters
+      final previousState = state;
       emit(EventLoading());
-      final result = await _eventRepository.updateEvent(
-        id: event.id,
+      final result = await _eventRepository.createEvent(
         title: event.title,
         targetAt: event.targetAt,
         repeatRule: event.repeatRule,
         note: event.note,
         color: event.color,
         icon: event.icon,
+        imageUrl: event.imageUrl,
       );
       result.fold(
         (error) => emit(EventError(error)),
-        (updatedEvent) {
-          final updatedEvents = currentState.events.map((e) {
-            return e.id == updatedEvent.id ? updatedEvent : e;
-          }).toList();
-          emit(EventLoaded(updatedEvents));
+        (newEvent) {
+          // If previous state was EventLoaded, add new event to the list
+          // This allows the form page to pop immediately
+          // The EventListPage will reload when returning to ensure sync
+          if (previousState is EventLoaded) {
+            emit(EventLoaded([...previousState.events, newEvent]));
+          } else {
+            // If no previous state, just emit with the new event
+            emit(EventLoaded([newEvent]));
+          }
         },
       );
+    } catch (e) {
+      emit(EventError(e.toString()));
+    }
+  }
+
+  Future<void> _onUpdateEvent(
+    UpdateEvent event,
+    Emitter<EventState> emit,
+  ) async {
+    try {
+      if (state is EventLoaded) {
+        final currentState = state as EventLoaded;
+        emit(EventLoading());
+        final result = await _eventRepository.updateEvent(
+          id: event.id,
+          title: event.title,
+          targetAt: event.targetAt,
+          repeatRule: event.repeatRule,
+          note: event.note,
+          color: event.color,
+          icon: event.icon,
+          imageUrl: event.imageUrl,
+        );
+        result.fold(
+          (error) => emit(EventError(error)),
+          (updatedEvent) {
+            final updatedEvents = currentState.events.map((e) {
+              return e.id == updatedEvent.id ? updatedEvent : e;
+            }).toList();
+            emit(EventLoaded(updatedEvents));
+          },
+        );
+      }
+    } catch (e) {
+      emit(EventError(e.toString()));
     }
   }
 
@@ -113,19 +123,23 @@ class EventBloc extends Bloc<EventEvent, EventState> {
     DeleteEvent event,
     Emitter<EventState> emit,
   ) async {
-    if (state is EventLoaded) {
-      final currentState = state as EventLoaded;
-      emit(EventLoading());
-      final result = await _eventRepository.deleteEvent(event.id);
-      result.fold(
-        (error) => emit(EventError(error)),
-        (_) {
-          final updatedEvents = currentState.events
-              .where((e) => e.id != event.id)
-              .toList();
-          emit(EventLoaded(updatedEvents));
-        },
-      );
+    try {
+      if (state is EventLoaded) {
+        final currentState = state as EventLoaded;
+        emit(EventLoading());
+        final result = await _eventRepository.deleteEvent(event.id);
+        result.fold(
+          (error) => emit(EventError(error)),
+          (_) {
+            final updatedEvents = currentState.events
+                .where((e) => e.id != event.id)
+                .toList();
+            emit(EventLoaded(updatedEvents));
+          },
+        );
+      }
+    } catch (e) {
+      emit(EventError(e.toString()));
     }
   }
 

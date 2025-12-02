@@ -83,27 +83,62 @@ class _TodoListPageState extends State<TodoListPage> {
             final pendingTodos = todos.where((t) => !t.isCompleted).toList();
             final completedTodos = todos.where((t) => t.isCompleted).toList();
 
-            return RefreshIndicator(
-              onRefresh: () async {
-                context.read<TodoBloc>().add(const LoadTodos());
-              },
-              child: CustomScrollView(
-                slivers: [
-                  SliverToBoxAdapter(
-                  child: AddButton(
-                    label: 'Thêm công việc mới',
-                    icon: Icons.add_task_rounded,
-                    primaryColor: const Color(0xFF2563EB),
-                    secondaryColor: const Color(0xFF3B82F6),
-                    onPressed: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const TodoFormPage(),
+            return Scaffold(
+              body: RefreshIndicator(
+                onRefresh: () async {
+                  context.read<TodoBloc>().add(const LoadTodos());
+                },
+                child: CustomScrollView(
+                  slivers: [
+                    SliverAppBar(
+                      expandedHeight: 120.0,
+                      floating: false,
+                      pinned: true,
+                      elevation: 0,
+                      backgroundColor: const Color(0xFF2563EB),
+                      flexibleSpace: FlexibleSpaceBar(
+                        title: const Text(
+                          'Công việc',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 20,
+                          ),
                         ),
-                      );
-                    },
-                  ),
-                ),
+                        centerTitle: false,
+                        titlePadding: const EdgeInsets.only(
+                          left: 16,
+                          bottom: 16,
+                        ),
+                        background: Container(
+                          decoration: const BoxDecoration(
+                            gradient: LinearGradient(
+                              begin: Alignment.topLeft,
+                              end: Alignment.bottomRight,
+                              colors: [
+                                Color(0xFF2563EB),
+                                Color(0xFF3B82F6),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    SliverToBoxAdapter(
+                      child: AddButton(
+                        label: 'Thêm công việc mới',
+                        icon: Icons.add_task_rounded,
+                        primaryColor: const Color(0xFF2563EB),
+                        secondaryColor: const Color(0xFF3B82F6),
+                        onPressed: () {
+                          Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const TodoFormPage(),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
                   if (pendingTodos.isNotEmpty) ...[
                     SliverToBoxAdapter(
                       child: Padding(
@@ -198,6 +233,7 @@ class _TodoListPageState extends State<TodoListPage> {
                     ),
                 ],
               ),
+            ),
             );
           }
 

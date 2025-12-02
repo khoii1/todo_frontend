@@ -98,33 +98,88 @@ class _EventListPageState extends State<EventListPage> {
               .where((e) => !e.targetAt.isAfter(now))
               .toList();
 
-          return RefreshIndicator(
-            onRefresh: () async {
-              context.read<EventBloc>().add(const LoadEventsWithCountdown());
-            },
-            child: CustomScrollView(
-              slivers: [
-                SliverToBoxAdapter(
-                  child: AddButton(
-                    label: 'Thêm sự kiện mới',
-                    icon: Icons.celebration_rounded,
-                    primaryColor: const Color(0xFF7C3AED),
-                    secondaryColor: const Color(0xFF8B5CF6),
-                    onPressed: () async {
-                      await Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => const EventFormPage(),
+          return Scaffold(
+            body: RefreshIndicator(
+              onRefresh: () async {
+                context.read<EventBloc>().add(const LoadEventsWithCountdown());
+              },
+              child: CustomScrollView(
+                slivers: [
+                  SliverAppBar(
+                    expandedHeight: 120.0,
+                    floating: false,
+                    pinned: true,
+                    elevation: 0,
+                    backgroundColor: const Color(0xFF7C3AED),
+                    flexibleSpace: FlexibleSpaceBar(
+                      title: const Text(
+                        'Sự kiện',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.bold,
+                          fontSize: 20,
                         ),
-                      );
-                      // Reload events when returning from form page
-                      if (mounted) {
-                        context.read<EventBloc>().add(
-                          const LoadEventsWithCountdown(),
-                        );
-                      }
-                    },
+                      ),
+                      centerTitle: false,
+                      titlePadding: const EdgeInsets.only(
+                        left: 16,
+                        bottom: 16,
+                      ),
+                      background: Container(
+                        decoration: const BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                            colors: [
+                              Color(0xFF7C3AED),
+                              Color(0xFF8B5CF6),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
-                ),
+                  SliverToBoxAdapter(
+                    child: AddButton(
+                      label: 'Thêm sự kiện mới',
+                      icon: Icons.celebration_rounded,
+                      primaryColor: const Color(0xFF7C3AED),
+                      secondaryColor: const Color(0xFF8B5CF6),
+                      onPressed: () async {
+                        final result = await Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (_) => const EventFormPage(),
+                          ),
+                        );
+                        // Reload events when returning from form page
+                        if (mounted) {
+                          context.read<EventBloc>().add(
+                            const LoadEventsWithCountdown(),
+                          );
+                          // Show success message if event was created/updated
+                          // Wait for navigation to complete before showing snackbar
+                          if (result == true) {
+                            await Future.delayed(const Duration(milliseconds: 100));
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).clearSnackBars();
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  key: ValueKey('event_list_success_${DateTime.now().millisecondsSinceEpoch}'),
+                                  content: const Text('Tạo sự kiện thành công'),
+                                  backgroundColor: Colors.green,
+                                  behavior: SnackBarBehavior.floating,
+                                  shape: const RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.all(Radius.circular(10)),
+                                  ),
+                                  duration: const Duration(seconds: 2),
+                                ),
+                              );
+                            }
+                          }
+                        }
+                      },
+                    ),
+                  ),
                 if (upcoming.isNotEmpty) ...[
                   SliverToBoxAdapter(
                     child: Padding(
@@ -219,6 +274,7 @@ class _EventListPageState extends State<EventListPage> {
                   ),
               ],
             ),
+          ),
           );
         }
 
@@ -291,15 +347,34 @@ class _EventItem extends StatelessWidget {
       ),
       child: InkWell(
         onTap: () async {
-          await Navigator.of(context).push(
+          final result = await Navigator.of(context).push(
             MaterialPageRoute(builder: (_) => EventFormPage(event: event)),
           );
           // Reload events when returning from edit form
-          // Note: No snackbar for edit, only for create
           if (context.mounted) {
             context.read<EventBloc>().add(
               const LoadEventsWithCountdown(),
             );
+            // Show success message if event was updated
+            // Wait for navigation to complete before showing snackbar
+            if (result == true) {
+              await Future.delayed(const Duration(milliseconds: 100));
+              if (context.mounted) {
+                ScaffoldMessenger.of(context).clearSnackBars();
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    key: ValueKey('event_list_update_success_${DateTime.now().millisecondsSinceEpoch}'),
+                    content: const Text('Cập nhật sự kiện thành công'),
+                    backgroundColor: Colors.green,
+                    behavior: SnackBarBehavior.floating,
+                    shape: const RoundedRectangleBorder(
+                      borderRadius: BorderRadius.all(Radius.circular(10)),
+                    ),
+                    duration: const Duration(seconds: 2),
+                  ),
+                );
+              }
+            }
           }
         },
         borderRadius: BorderRadius.circular(16),
@@ -322,52 +397,139 @@ class _EventItem extends StatelessWidget {
             padding: const EdgeInsets.all(16.0),
             child: Row(
               children: [
-                Container(
-                  width: 56,
-                  height: 56,
-                  decoration: BoxDecoration(
-                    gradient: LinearGradient(
-                      colors: [
-                        (event.color != null
-                                ? Color(
-                                    int.parse(
-                                      event.color!.replaceFirst('#', '0xFF'),
-                                    ),
-                                  )
-                                : Colors.purple)
-                            .withOpacity(0.3),
-                        (event.color != null
-                                ? Color(
-                                    int.parse(
-                                      event.color!.replaceFirst('#', '0xFF'),
-                                    ),
-                                  )
-                                : Colors.purple)
-                            .withOpacity(0.1),
+                // Image or Icon
+                if (event.imageUrl != null && event.imageUrl!.isNotEmpty)
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withOpacity(0.1),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
                       ],
                     ),
-                    borderRadius: BorderRadius.circular(14),
-                    boxShadow: [
-                      BoxShadow(
-                        color: (event.color != null
-                                ? Color(
-                                    int.parse(
-                                      event.color!.replaceFirst('#', '0xFF'),
-                                    ),
-                                  )
-                                : Colors.purple)
-                            .withOpacity(0.2),
-                        blurRadius: 8,
-                        offset: const Offset(0, 4),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(14),
+                      child: Image.network(
+                        event.imageUrl!,
+                        fit: BoxFit.cover,
+                        loadingBuilder: (context, child, loadingProgress) {
+                          if (loadingProgress == null) return child;
+                          return Container(
+                            color: Colors.grey[200],
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                value: loadingProgress.expectedTotalBytes != null
+                                    ? loadingProgress.cumulativeBytesLoaded /
+                                        loadingProgress.expectedTotalBytes!
+                                    : null,
+                                strokeWidth: 2,
+                              ),
+                            ),
+                          );
+                        },
+                        errorBuilder: (context, error, stackTrace) {
+                          return Container(
+                            decoration: BoxDecoration(
+                              gradient: LinearGradient(
+                                colors: [
+                                  (event.color != null
+                                          ? Color(
+                                              int.parse(
+                                                event.color!.replaceFirst('#', '0xFF'),
+                                              ),
+                                            )
+                                          : Colors.purple)
+                                      .withOpacity(0.3),
+                                  (event.color != null
+                                          ? Color(
+                                              int.parse(
+                                                event.color!.replaceFirst('#', '0xFF'),
+                                              ),
+                                            )
+                                          : Colors.purple)
+                                      .withOpacity(0.1),
+                                ],
+                              ),
+                            ),
+                            child: Icon(
+                              Icons.broken_image,
+                              color: event.color != null
+                                  ? Color(
+                                      int.parse(
+                                        event.color!.replaceFirst('#', '0xFF'),
+                                      ),
+                                    )
+                                  : Colors.purple,
+                            ),
+                          );
+                        },
                       ),
-                    ],
-                  ),
-                child: event.icon != null
-                    ? Center(
-                        child: Text(
-                          event.icon!,
-                          style: TextStyle(
-                            fontSize: 20,
+                    ),
+                  )
+                else
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        colors: [
+                          (event.color != null
+                                  ? Color(
+                                      int.parse(
+                                        event.color!.replaceFirst('#', '0xFF'),
+                                      ),
+                                    )
+                                  : Colors.purple)
+                              .withOpacity(0.3),
+                          (event.color != null
+                                  ? Color(
+                                      int.parse(
+                                        event.color!.replaceFirst('#', '0xFF'),
+                                      ),
+                                    )
+                                  : Colors.purple)
+                              .withOpacity(0.1),
+                        ],
+                      ),
+                      borderRadius: BorderRadius.circular(14),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (event.color != null
+                                  ? Color(
+                                      int.parse(
+                                        event.color!.replaceFirst('#', '0xFF'),
+                                      ),
+                                    )
+                                  : Colors.purple)
+                              .withOpacity(0.2),
+                          blurRadius: 8,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: event.icon != null
+                        ? Center(
+                            child: Text(
+                              event.icon!,
+                              style: TextStyle(
+                                fontSize: 20,
+                                color: event.color != null
+                                    ? Color(
+                                        int.parse(
+                                          event.color!.replaceFirst('#', '0xFF'),
+                                        ),
+                                      )
+                                    : Colors.purple,
+                              ),
+                            ),
+                          )
+                        : Icon(
+                            Icons.event,
                             color: event.color != null
                                 ? Color(
                                     int.parse(
@@ -376,19 +538,7 @@ class _EventItem extends StatelessWidget {
                                   )
                                 : Colors.purple,
                           ),
-                        ),
-                      )
-                    : Icon(
-                        Icons.event,
-                        color: event.color != null
-                            ? Color(
-                                int.parse(
-                                  event.color!.replaceFirst('#', '0xFF'),
-                                ),
-                              )
-                            : Colors.purple,
-                      ),
-              ),
+                  ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

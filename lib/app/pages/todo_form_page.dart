@@ -127,7 +127,9 @@ class _TodoFormPageState extends State<TodoFormPage> {
             _isSubmitting = false;
 
             if (state is TodoLoaded) {
-              Navigator.of(context).pop();
+              if (Navigator.of(context).canPop()) {
+                Navigator.of(context).pop();
+              }
             } else if (state is TodoError) {
               ScaffoldMessenger.of(
                 context,

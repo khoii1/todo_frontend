@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 import '../../../domain/entities/user.dart';
 import '../../../domain/repositories/auth_repository.dart';
 import '../../../initializer/injection.dart';
+import '../../../shared/services/fcm_service.dart';
 
 part 'auth_event.dart';
 part 'auth_state.dart';
@@ -28,7 +29,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.fold(
       (error) => emit(AuthError(error)),
-      (user) => emit(AuthAuthenticated(user)),
+      (user) {
+        // Save FCM token after successful login
+        FCMService().saveTokenToBackend();
+        emit(AuthAuthenticated(user));
+      },
     );
   }
 
@@ -44,7 +49,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     result.fold(
       (error) => emit(AuthError(error)),
-      (user) => emit(AuthAuthenticated(user)),
+      (user) {
+        // Save FCM token after successful registration
+        FCMService().saveTokenToBackend();
+        emit(AuthAuthenticated(user));
+      },
     );
   }
 
@@ -56,7 +65,11 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     final result = await _authRepository.getProfile();
     result.fold(
       (error) => emit(AuthError(error)),
-      (user) => emit(AuthAuthenticated(user)),
+      (user) {
+        // Save FCM token after successful profile fetch (auto-login)
+        FCMService().saveTokenToBackend();
+        emit(AuthAuthenticated(user));
+      },
     );
   }
 

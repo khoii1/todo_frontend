@@ -25,6 +25,7 @@ abstract class EventRepository {
     String? note,
     String? color,
     String? icon,
+    String? imageUrl,
   });
 
   Future<Either<String, Event>> updateEvent({
@@ -35,6 +36,7 @@ abstract class EventRepository {
     String? note,
     String? color,
     String? icon,
+    String? imageUrl,
   });
 
   Future<Either<String, void>> deleteEvent(String id);

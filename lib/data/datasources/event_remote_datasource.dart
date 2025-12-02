@@ -56,6 +56,7 @@ class EventRemoteDataSource {
     String? note,
     String? color,
     String? icon,
+    String? imageUrl,
   }) async {
     // Convert local time to UTC and send as ISO string with Z suffix
     // This ensures the exact moment in time is preserved regardless of timezone
@@ -71,6 +72,7 @@ class EventRemoteDataSource {
         if (note != null) 'note': note,
         if (color != null) 'color': color,
         if (icon != null) 'icon': icon,
+        if (imageUrl != null) 'image_url': imageUrl,
       },
     );
     return response.data['data'];
@@ -84,6 +86,7 @@ class EventRemoteDataSource {
     String? note,
     String? color,
     String? icon,
+    String? imageUrl,
   }) async {
     final data = <String, dynamic>{};
     if (title != null) data['title'] = title;
@@ -96,9 +99,19 @@ class EventRemoteDataSource {
     if (note != null) data['note'] = note;
     if (color != null) data['color'] = color;
     if (icon != null) data['icon'] = icon;
+    if (imageUrl != null) data['image_url'] = imageUrl;
 
     final response = await _apiClient.put('/events/$id', data: data);
     return response.data['data'];
+  }
+
+  Future<String> uploadImage(String imagePath) async {
+    final response = await _apiClient.uploadFile(
+      '/events/upload-image',
+      imagePath,
+      fieldName: 'image',
+    );
+    return response.data['data']['image_url'] as String;
   }
 
   Future<void> deleteEvent(String id) async {

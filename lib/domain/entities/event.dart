@@ -13,6 +13,7 @@ class Event with _$Event {
     String? note,
     String? color,
     String? icon,
+    @JsonKey(name: 'image_url') String? imageUrl,
     EventCountdown? countdown,
     @JsonKey(name: 'created_at') DateTime? createdAt,
     @JsonKey(name: 'updated_at') DateTime? updatedAt,
